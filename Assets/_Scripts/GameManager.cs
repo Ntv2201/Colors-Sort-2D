@@ -69,13 +69,101 @@ public class GameManager : MonoBehaviour
 
     }
 
+    private void Update()
+    {
+        if(hasGameFinished) return;
+
+        if(!hasGameStarted) return;
+
+        if (!canStartClicking)
+        {
+            for(int i = 0; i < Rows; i++)
+            {
+                for(int j = 0; j < Cols; j++)
+                {
+                    if(cells[i, j].IsStartMovePlaying) return;
+                }
+            }
+            canStartClicking = true;
+            canMove = true;
+        }
+
+        if (!canMove)
+        {
+            if(selectedCell.hasSelectedMoveFinished && movedCell.hasMoveFinished)
+            {
+                selectedCell = null;
+                movedCell = null;
+                canMove = true;
+
+                CheckWin();
+            }
+        }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            Vector2 mousePos2D = new Vector2(mousePos.x, mousePos.y);
+
+            RaycastHit2D hit = Physics2D.Raycast(mousePos2D, Vector2.zero);
+            if(hit && hit.collider.TryGetComponent(out selectedCell))
+            {
+                if (_currentLevelData.LockedCells.Contains(new Vector2Int(selectedCell.Position.y, selectedCell.Position.x)))
+                {
+                    selectedCell = null;
+                    return;
+                }
+                startPos = mousePos2D;
+                selectedCell.SelectedMoveStart();
+            }
+        }
+        else if(Input.GetMouseButton(0))
+        {
+            if(selectedCell == null) return;
+            Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            Vector2 mousePos2D = new Vector2(mousePos.x, mousePos.y);
+            Vector2 offset = mousePos2D - startPos;
+            selectedCell.SelectedMove(offset);
+        }
+        else if (Input.GetMouseButtonUp(0))
+        {
+            if(selectedCell == null) return;
+            
+            canMove = false;
+            Vector2 pos = (Vector2)selectedCell.gameObject.transform.localPosition + new Vector2(0.5f, 0.5f);
+            int row = (int)pos.y;
+            int col = (int)pos.x;
+            
+            movedCell = cells[row, col];
+
+            if(_currentLevelData.LockedCells.Contains(new Vector2Int(row, col)) || movedCell == selectedCell)
+            {
+                selectedCell.SelectedMoveEnd();
+                return;
+            }
+
+            Vector2Int tempPos = selectedCell.Position;
+            selectedCell.Position = movedCell.Position;
+            movedCell.Position = tempPos;
+
+            cells[selectedCell.Position.y, selectedCell.Position.x] = selectedCell;
+            cells[movedCell.Position.y, movedCell.Position.x] = movedCell;
+
+            selectedCell.SelectedMoveEnd();
+            movedCell.MoveEnd();
+
+            moveNum++;
+            _movesText.text = moveNum.ToString();
+        }
+    }
+
     private void SpawnCells()
     {
         cells = new Cell[_currentLevelData.Row, _currentLevelData.Col];
         correctColors = new Color[_currentLevelData.Row, _currentLevelData.Col];
 
         Camera.main.backgroundColor = _currentLevelData.BackGroundColor;
-        
+
         for(int x = 0; x < Rows; x++)
         {
             for(int y = 0; y < Cols; y++)
@@ -95,5 +183,100 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    public void ClickedPlayButton()
+    {
+        for(int i = 0; i < Rows; i++)
+        {
+            for(int j = 0; j < Cols; j++)
+            {
+                if(cells[i, j].IsStartTweenPlaying) return;
+                
+            }
+        }
+        playStartTween.Kill();
+        playStartTween = null;
+
+        for(int i = 0; i < 3; i++)
+        {
+            for(int j = 0; j < 2; j++)
+            {
+                if(_currentLevelData.LockedCells.Contains(new Vector2Int(i, j)))
+                {
+                    continue;
+                }
+
+                int swapX, swapY;
+                do
+                {
+                    swapX = Random.Range(0, Rows);
+                    swapY = Random.Range(0, Cols);
+                }
+                while(_currentLevelData.LockedCells.Contains(new Vector2Int(swapX, swapY)));
+
+                Cell temp = cells[i, j];
+                cells[i, j] = cells[swapX, swapY];
+                Vector2Int swappedPosition = cells[swapX, swapY].Position;
+                cells[i, j].Position = temp.Position;
+                cells[swapX, swapY] = temp;
+                temp.Position = swappedPosition;
+            }
+        }
+
+        for(int i = 0; i < Rows; i++)
+        {
+            for(int j = 0; j < Cols; j++)
+            {
+                cells[i, j].AnimateStartPosition();
+            }
+        }
+        
+        hasGameStarted = true;
+        _playButtonTransform.gameObject.SetActive(false);
+    }
+
+    private void CheckWin()
+    {
+        for(int i = 0; i < Rows; i++)
+        {
+            for(int j = 0; j < Cols; j++)
+            {
+                if(cells[i ,j].Color != correctColors[i, j]) return;
+            }
+        }
+
+        hasGameFinished = true;
+        if(bestNum == 0 || bestNum > moveNum)
+        {
+            bestNum = moveNum;
+        }
+        PlayerPrefs.SetInt("Best" + levelNum.ToString(), bestNum);
+        _bestText.text = bestNum.ToString();
+        PlayerPrefs.SetInt("Level", levelNum + 1);
+
+        _nextButtonTransform.gameObject.SetActive(true);
+        playNextTween = _nextButtonTransform.DOScale(1.1f, 1f).SetEase(Ease.Linear).SetLoops(-1, LoopType.Yoyo);
+        playNextTween.Play();
+
+        for(int i = 0; i < Rows; i++)
+        {
+            for(int j = 0; j < Cols; j++)
+            {
+                cells[i, j].GameFinished();
+            }
+        }
+    }
+
+    public void ClickedNextButton()
+    {
+        for(int i = 0; i < Rows; i++)
+        {
+            for(int j = 0; j < Cols; j++)
+            {
+                if(cells[i, j].IsStartTweenPlaying) return;
+            }
+        }
+        playNextTween.Kill();
+        UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+    }
 
 }
