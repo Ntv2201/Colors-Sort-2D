@@ -46,6 +46,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bcf45e5ea48f3748bcc231c1de739cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Cell
+  Color: {r: 0, g: 0, b: 0, a: 0}
+  Position: {x: 0, y: 0}
+  _backGroundSprite: {fileID: 7214566742624720838}
 --- !u!212 &7214566742624720838
 SpriteRenderer:
   serializedVersion: 2

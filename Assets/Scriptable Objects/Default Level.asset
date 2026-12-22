@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0fc6d4c1d0c0c7a45b06da410b81acfc, type: 3}
   m_Name: Default Level
   m_EditorClassIdentifier: Assembly-CSharp::Level
-  BackGroundColor: {r: 0, g: 0, b: 0, a: 0}
+  BackGroundColor: {r: 1, g: 1, b: 1, a: 0}
   TopLeftColor: {r: 0.6305467, g: 0, b: 1, a: 0}
-  TopRightColor: {r: 0.04952085, g: 0, b: 1, a: 0}
+  TopRightColor: {r: 1, g: 0, b: 0.9555409, a: 0}
   BottomLeftColor: {r: 0, g: 0.9479909, b: 1, a: 0}
-  BottomRightColor: {r: 0, g: 1, b: 0.40210754, a: 0}
-  Row: 0
-  Col: 0
+  BottomRightColor: {r: 1, g: 0.9075024, b: 0, a: 0}
+  Row: 8
+  Col: 8
   LockedCells:
   - {x: 0, y: 0}
   - {x: 1, y: 0}
